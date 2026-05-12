@@ -8,6 +8,37 @@ async function main() {
 
   const passwordHash = await bcrypt.hash('123456', 10);
 
+  // 0. Criar Salas Físicas (Rooms)
+  const room1 = await prisma.room.upsert({
+    where: { name: 'Auditório Principal' },
+    update: {},
+    create: {
+      name: 'Auditório Principal',
+      latitude: -23.5510,
+      longitude: -46.6340
+    }
+  });
+
+  const room2 = await prisma.room.upsert({
+    where: { name: 'Laboratório de Informática 3' },
+    update: {},
+    create: {
+      name: 'Laboratório de Informática 3',
+      latitude: -23.5520,
+      longitude: -46.6350
+    }
+  });
+
+  const room3 = await prisma.room.upsert({
+    where: { name: 'Sala 204 - Bloco C' },
+    update: {},
+    create: {
+      name: 'Sala 204 - Bloco C',
+      latitude: -23.5530,
+      longitude: -46.6360
+    }
+  });
+
   // 1. Criar Professores
   const prof1 = await prisma.user.upsert({
     where: { email: 'prof@teste.com' },
@@ -67,7 +98,10 @@ async function main() {
       schedule_time: '08:00', // A lógica no app pode requerer a hora atual para testes
       latitude: -23.5505,
       longitude: -46.6333,
-      radius_meters: 100000000 // Raio gigante para testes locais passarem
+      radius_meters: 100000000, // Raio gigante para testes locais passarem
+      semester: '2026.1',
+      room_name: 'Sala 101 - Bloco A',
+      total_classes: 40
     }
   });
 
@@ -81,7 +115,10 @@ async function main() {
       schedule_time: '19:00',
       latitude: -23.5505,
       longitude: -46.6333,
-      radius_meters: 50
+      radius_meters: 50,
+      semester: '2026.1',
+      room_name: 'Laboratório 2',
+      total_classes: 20
     }
   });
 

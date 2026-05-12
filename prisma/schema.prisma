@@ -31,6 +31,10 @@ model Class {
   radius_meters Int
   active        Boolean      @default(true)
   
+  semester      String       @default("2026.1") // Ex: "2026.1"
+  room_name     String       @default("Sala Padrão") // Ex: "Lab 1"
+  total_classes Int          @default(40) // Quantidade total de aulas previstas
+  
   professor_id  String
   professor     User         @relation("ProfessorClasses", fields: [professor_id], references: [id])
   
@@ -38,6 +42,7 @@ model Class {
   attendances   Attendance[]
 
   created_at    DateTime     @default(now())
+  temporaryLocs TemporaryClassLocation[]
 }
 
 model Enrollment {
@@ -69,6 +74,9 @@ model Attendance {
   student_latitude  Float?
   student_longitude Float?
   
+  is_remote         Boolean  @default(false)
+  manual_attendance Boolean  @default(false)
+  
   created_at        DateTime @default(now())
 
   @@unique([student_id, class_id, date])
@@ -84,4 +92,24 @@ enum Status {
   PRESENTE
   ATRASADO
   FALTA
+}
+
+model Room {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  latitude  Float
+  longitude Float
+}
+
+model TemporaryClassLocation {
+  id        String   @id @default(uuid())
+  class_id  String
+  class     Class    @relation(fields: [class_id], references: [id])
+  date      String   // Ex: "2026-05-12"
+  room_id   String
+  room_name String
+  latitude  Float
+  longitude Float
+  
+  @@unique([class_id, date])
 }

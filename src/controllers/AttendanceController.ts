@@ -55,12 +55,38 @@ export class AttendanceController {
         return res.status(403).json({ error: 'Aluno não matriculado nesta turma' });
       }
 
+      // 2.5 Verificar se a aula já foi registrada como EAD/Manual hoje pelo professor
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const manualAttendanceExists = await prisma.attendance.findFirst({
+        where: {
+          class_id: classId,
+          date: today,
+          manual_attendance: true
+        }
+      });
+
+      if (manualAttendanceExists) {
+        return res.status(403).json({ error: 'A chamada desta aula já foi controlada manualmente pelo professor hoje (Aula EAD).' });
+      }
+
       // 3. Validação de Localização (Haversine)
-      const distance = getDistanceFromLatLonInMeters(lat, lon, classData.latitude, classData.longitude);
+      // Checa se há uma troca de sala para hoje
+      const todayStr = new Date().toISOString().split('T')[0];
+      const tempRoom = await prisma.temporaryClassLocation.findUnique({
+        where: { class_id_date: { class_id: classId, date: todayStr } }
+      });
+
+      const targetLatitude = tempRoom ? tempRoom.latitude : classData.latitude;
+      const targetLongitude = tempRoom ? tempRoom.longitude : classData.longitude;
+      const targetRadius = classData.radius_meters;
+
+      const distance = getDistanceFromLatLonInMeters(lat, lon, targetLatitude, targetLongitude);
       
-      if (distance > classData.radius_meters) {
+      if (distance > targetRadius) {
         return res.status(400).json({ 
-          error: `Você está fora da área permitida. Distância atual: ${Math.round(distance)}m. Máximo: ${classData.radius_meters}m.` 
+          error: `Você está fora da área permitida. Distância atual: ${Math.round(distance)}m. Máximo: ${targetRadius}m.` 
         });
       }
 

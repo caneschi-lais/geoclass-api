@@ -3,6 +3,7 @@ import { AuthController } from '../controllers/AuthController';
 import { AttendanceController } from '../controllers/AttendanceController';
 import { StudentController } from '../controllers/StudentController';
 import { ProfessorController } from '../controllers/ProfessorController';
+import { RoomController } from '../controllers/RoomController';
 import { CoordinatorController } from '../controllers/CoordinatorController';
 import { authMiddleware } from '../middlewares/authMiddleware';
 
@@ -12,6 +13,7 @@ const attendanceController = new AttendanceController();
 const studentController = new StudentController();
 const professorController = new ProfessorController();
 const coordinatorController = new CoordinatorController();
+const roomController = new RoomController();
 
 // Rotas Públicas
 router.post('/login', authController.login);
@@ -28,8 +30,15 @@ router.get('/aluno/historico', studentController.getHistorico);
 // --- Rotas do Professor ---
 router.get('/professor/turmas', professorController.getTurmas);
 router.get('/professor/turma/:id/presencas', professorController.getPresencasTurma);
+router.get('/professor/turma/:id/alunos', professorController.getEnrolledStudents);
+router.post('/professor/turma/:id/chamada-manual', professorController.registerManualAttendance);
+router.post('/professor/turma/:id/trocar-sala', professorController.changeRoomTemporarily);
+router.get('/professor/salas-disponiveis', roomController.getAvailableRooms);
 
 // --- Rotas do Coordenador ---
-router.get('/coordenador/analytics', coordinatorController.getAnalytics);
+router.get('/coordenador/semestres', coordinatorController.getSemesters);
+router.get('/coordenador/semestre/:id/alunos', coordinatorController.getStudentsBySemester);
+router.get('/coordenador/aluno/:id/materias', coordinatorController.getStudentSubjects);
+router.get('/coordenador/relatorio', coordinatorController.getReportData);
 
 export default router;
