@@ -234,4 +234,36 @@ export class CoordinatorController {
       return res.status(500).json({ error: 'Erro interno ao gerar relatório' });
     }
   }
+
+  // 5. Cadastrar nova sala
+  async createRoom(req: AuthRequest, res: Response) {
+    const { name, latitude, longitude } = req.body;
+
+    if (!name || latitude === undefined || longitude === undefined) {
+      return res.status(400).json({ error: 'Nome, latitude e longitude são obrigatórios' });
+    }
+
+    try {
+      const existingRoom = await prisma.room.findUnique({
+        where: { name }
+      });
+
+      if (existingRoom) {
+        return res.status(400).json({ error: 'Já existe uma sala com esse nome' });
+      }
+
+      const room = await prisma.room.create({
+        data: {
+          name,
+          latitude: parseFloat(String(latitude)),
+          longitude: parseFloat(String(longitude))
+        }
+      });
+
+      return res.status(201).json({ message: 'Sala cadastrada com sucesso!', room });
+    } catch (error) {
+      console.error('Erro createRoom', error);
+      return res.status(500).json({ error: 'Erro ao cadastrar a sala' });
+    }
+  }
 }

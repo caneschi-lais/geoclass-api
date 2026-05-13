@@ -9,26 +9,37 @@ export class StudentController {
     const studentId = req.user?.id;
 
     try {
+      const todayStr = new Date().toISOString().split('T')[0];
+
       const enrollments = await prisma.enrollment.findMany({
         where: { student_id: studentId },
         include: {
           class: {
             include: {
-              professor: { select: { name: true } }
+              professor: { select: { name: true } },
+              temporaryLocs: {
+                where: { date: todayStr }
+              }
             }
           }
         }
       });
 
-      const aulas = enrollments.map(e => ({
-        id: e.class.id,
-        subject: e.class.subject,
-        professor: e.class.professor.name,
-        time: e.class.schedule_time,
-        latitude: e.class.latitude,
-        longitude: e.class.longitude,
-        radiusMeters: e.class.radius_meters
-      }));
+      const aulas = enrollments.map(e => {
+        const c = e.class;
+        const tempLoc = c.temporaryLocs && c.temporaryLocs.length > 0 ? c.temporaryLocs[0] : null;
+        
+        return {
+          id: c.id,
+          subject: c.subject,
+          professor: c.professor.name,
+          time: c.schedule_time,
+          room: tempLoc ? tempLoc.room_name : c.room_name,
+          latitude: tempLoc ? tempLoc.latitude : c.latitude,
+          longitude: tempLoc ? tempLoc.longitude : c.longitude,
+          radiusMeters: c.radius_meters
+        };
+      });
 
       return res.json(aulas);
     } catch (error) {
@@ -90,12 +101,15 @@ export class StudentController {
         take: 50 // Limite para paginação
       });
 
-      const historico = attendances.map(a => ({
-        id: a.id,
-        subject: a.class.subject,
-        date: a.date.toISOString().split('T')[0],
-        time: a.check_in_time.toISOString().split('T')[1].substring(0, 5)
-      }));
+      const historico = attendances.map(a => {
+        const [year, month, day] = a.date.toISOString().split('T')[0].split('-');
+        return {
+          id: a.id,
+          subject: a.class.subject,
+          date: `${day}/${month}/${year}`,
+          time: a.check_in_time.toISOString().split('T')[1].substring(0, 5)
+        };
+      });
 
       return res.json(historico);
     } catch (error) {

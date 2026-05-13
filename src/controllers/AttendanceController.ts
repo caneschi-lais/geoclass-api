@@ -91,9 +91,6 @@ export class AttendanceController {
       }
 
       // 4. Checagem de Fraude de Dispositivo (Opcional, verifica se o mesmo aparelho bateu ponto pra outro aluno hoje)
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
       if (deviceId) {
         const deviceUsedByOther = await prisma.attendance.findFirst({
           where: {

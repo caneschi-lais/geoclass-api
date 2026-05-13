@@ -9,15 +9,26 @@ export class ProfessorController {
     const professorId = req.user?.id;
 
     try {
+      const todayStr = new Date().toISOString().split('T')[0];
+      
       const classes = await prisma.class.findMany({
-        where: { professor_id: professorId }
+        where: { professor_id: professorId },
+        include: {
+          temporaryLocs: {
+            where: { date: todayStr }
+          }
+        }
       });
 
-      const turmas = classes.map(c => ({
-        id: c.id,
-        subject: c.subject,
-        time: c.schedule_time
-      }));
+      const turmas = classes.map(c => {
+        const tempRoom = c.temporaryLocs && c.temporaryLocs.length > 0 ? c.temporaryLocs[0].room_name : null;
+        return {
+          id: c.id,
+          subject: c.subject,
+          time: c.schedule_time,
+          room: tempRoom || c.room_name
+        };
+      });
 
       return res.json(turmas);
     } catch (error) {
@@ -61,11 +72,18 @@ export class ProfessorController {
     const classId = req.params.id;
     const { roomId, date } = req.body; // date in YYYY-MM-DD
     
-    if (!roomId || !date) {
-      return res.status(400).json({ error: 'Sala e data são obrigatórios' });
+    if (!date) {
+      return res.status(400).json({ error: 'Data é obrigatória' });
     }
 
     try {
+      if (!roomId) {
+        // Restaurar sala padrão deletando a entrada temporária
+        await prisma.temporaryClassLocation.deleteMany({
+          where: { class_id: classId, date: String(date) }
+        });
+        return res.json({ message: 'Sala padrão restaurada com sucesso!' });
+      }
       const classData = await prisma.class.findUnique({ where: { id: classId } });
       if (!classData) return res.status(404).json({ error: 'Turma não encontrada' });
       
